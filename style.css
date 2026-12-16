@@ -210,6 +210,12 @@
   .cat.lie { height: 62%; animation-duration: 5.2s; }
   .cat.dog { height: 98%; margin-bottom: -3%; animation-duration: 3.2s; }
   .cat:hover { animation: hop .5s; }
+  .cat, .yarn { cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; }
+  .cat.pounce { animation: pounce .55s cubic-bezier(.3, 1.4, .5, 1); }
+  @keyframes pounce {
+    30% { transform: translate(calc(var(--dir, 1) * 16%), -18%) rotate(calc(var(--dir, 1) * 7deg)); }
+    60% { transform: translate(calc(var(--dir, 1) * 9%), 0) rotate(calc(var(--dir, 1) * -2deg)); }
+  }
   @keyframes breathe { from { transform: rotate(-1.5deg); } to { transform: rotate(1.5deg) scale(1.02); } }
   @keyframes hop { 40% { transform: translateY(-12%) rotate(-3deg); } }
   .yarn { height: 46%; width: auto; align-self: flex-end; margin-bottom: 2%; overflow: visible; }

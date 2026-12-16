@@ -29,7 +29,8 @@
 
   /* ---- ribbon: one path through the whole page, drawn as you scroll ---- */
   const svg = $('#ribbon'), path = $('path', svg), page = $('.page');
-  let samples = [], total = 0, shown = 0;
+  let samples = [], total = 0, shown = 0, ribbonTail = null, tailDrawn = 0;
+  const SLACK = 600; // spare dash length, so a stretched string is never cut short
   const docTop = el => el.getBoundingClientRect().top + scrollY;
   function buildRibbon() {
     const W = page.offsetWidth, H = page.offsetHeight;
@@ -53,28 +54,37 @@
     const yarnEl = $('#yarn');
     if (yarnEl) {
       const yarn = yarnEl.getBoundingClientRect();
-      const end = [yarn.left + yarn.width / 2, yarn.top + scrollY + yarn.height / 2];
+      const end = [yarn.left + yarn.width / 2 - yarnX, yarn.top + scrollY + yarn.height / 2];
       if (end[1] - 330 > pts[pts.length - 1][1] + 60) pts.push([W * .2, end[1] - 330]);
       pts.push([W * .78, end[1] - 190], end);
     } else {
       pts.push([W * .5, H - 120], [W * .2, H + 80]);
     }
     // Catmull-Rom -> cubic Bézier
+    const seg = (P, i) => {
+      const p0 = P[i - 1] || P[i], p1 = P[i], p2 = P[i + 1], p3 = P[i + 2] || p2, k = 1 / 5;
+      return ` C${p1[0] + (p2[0] - p0[0]) * k},${p1[1] + (p2[1] - p0[1]) * k} ${p2[0] - (p3[0] - p1[0]) * k},${p2[1] - (p3[1] - p1[1]) * k} ${p2[0]},${p2[1]}`;
+    };
+    const split = Math.max(0, pts.length - 3);
     let d = `M${pts[0][0]},${pts[0][1]}`;
-    for (let i = 0; i < pts.length - 1; i++) {
-      const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2, k = 1 / 5;
-      d += ` C${p1[0] + (p2[0] - p0[0]) * k},${p1[1] + (p2[1] - p0[1]) * k} ${p2[0] - (p3[0] - p1[0]) * k},${p2[1] - (p3[1] - p1[1]) * k} ${p2[0]},${p2[1]}`;
-    }
+    for (let i = 0; i < split; i++) d += seg(pts, i);
+    // the end of the ribbon is the yarn's string: it follows the ball when it rolls
+    ribbonTail = yarnEl ? dx => {
+      const P = pts.slice(); P[P.length - 1] = [pts[pts.length - 1][0] + dx, pts[pts.length - 1][1]];
+      let t = ''; for (let i = split; i < P.length - 1; i++) t += seg(P, i);
+      return d + t;
+    } : null;
+    for (let i = split; i < pts.length - 1; i++) d += seg(pts, i);
     path.setAttribute('d', d);
     total = path.getTotalLength();
-    path.style.strokeDasharray = total;
+    path.style.strokeDasharray = total + SLACK;
     samples = []; let maxY = -1e9;
     for (let i = 0; i <= 400; i++) { const l = total * i / 400; maxY = Math.max(maxY, path.getPointAtLength(l).y); samples.push([l, maxY]); }
-    if (reduce) { shown = total; path.style.strokeDashoffset = 0; }
+    if (reduce) { shown = total + SLACK; path.style.strokeDashoffset = 0; }
   }
   function ribbonTarget() {
     const maxScroll = document.documentElement.scrollHeight - innerHeight;
-    if (scrollY >= maxScroll - 4) return total;
+    if (scrollY >= maxScroll - 4) return total + SLACK;
     const y = scrollY + innerHeight * (.78 + .22 * clamp(scrollY / maxScroll, 0, 1));
     for (let i = 0; i < samples.length; i++) if (samples[i][1] > y) return samples[Math.max(0, i - 1)][0];
     return total;
@@ -88,10 +98,35 @@
 
   /* ---- main loop ---- */
   let yarnRot = 0, lastY = scrollY; const yarnG = $('#yarn g');
+
+  /* ---- tap a pet (or the ball) and the yarn ball rolls ---- */
+  const yarnBall = $('#yarn'), petBox = $('.cats');
+  let yarnX = 0, yarnV = 0;
+  function yarnLimit() {
+    const b = petBox.getBoundingClientRect(), y = yarnBall.getBoundingClientRect(), home = y.left - yarnX;
+    return { min: b.left - home - y.width * .2, max: b.right - home - y.width * .8 };
+  }
+  function kick(dir, power) { yarnV += dir * power * Math.max(13, innerWidth / 60); }
+  if (yarnBall && petBox) {
+    $$('.cat', petBox).forEach(pet => {
+      pet.addEventListener('click', () => {
+        const p = pet.getBoundingClientRect(), y = yarnBall.getBoundingClientRect();
+        const dir = (y.left + y.width / 2) >= (p.left + p.width / 2) ? 1 : -1;
+        pet.style.setProperty('--dir', dir);
+        pet.classList.toggle('pounce', false); void pet.offsetWidth; pet.classList.add('pounce');
+        setTimeout(() => kick(dir, 1), 160);
+      });
+      pet.addEventListener('animationend', e => { if (e.animationName === 'pounce') pet.classList.toggle('pounce', false); });
+    });
+    yarnBall.addEventListener('click', e => {
+      const y = yarnBall.getBoundingClientRect();
+      kick(e.clientX < y.left + y.width / 2 ? 1 : -1, .8);
+    });
+  }
   function tick() {
     if (!reduce) {
       const tgt = ribbonTarget(); shown += (tgt - shown) * .12;
-      path.style.strokeDashoffset = Math.max(0, total - shown);
+      path.style.strokeDashoffset = Math.max(0, total + SLACK - shown);
     }
     arcs.forEach(g => {
       const b = g.ownerSVGElement.getBoundingClientRect();
@@ -99,6 +134,17 @@
       g.style.transform = reduce ? '' : `rotate(${t * 5}deg)`;
     });
     yarnRot += (scrollY - lastY) * .25; lastY = scrollY;
+    if (yarnBall) {
+      // the ball rolls when a pet bats it, then drifts back along its string
+      yarnV += -yarnX * .006; yarnV *= .93; yarnX += yarnV;
+      const lim = yarnLimit();
+      if (yarnX > lim.max) { yarnX = lim.max; yarnV *= -.55; }
+      if (yarnX < lim.min) { yarnX = lim.min; yarnV *= -.55; }
+      if (Math.abs(yarnV) < .02 && Math.abs(yarnX) < .3) { yarnV = 0; yarnX = 0; }
+      yarnRot += yarnV / (yarnBall.clientWidth / 2 || 40) * 57.3;
+      yarnBall.style.transform = `translateX(${yarnX.toFixed(2)}px)`;
+      if (ribbonTail && yarnX !== tailDrawn) { path.setAttribute('d', ribbonTail(yarnX)); tailDrawn = yarnX; }
+    }
     if (yarnG) yarnG.style.transform = `rotate(${yarnRot}deg)`;
     updateHScroll();
     requestAnimationFrame(tick);
