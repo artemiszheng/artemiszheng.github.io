@@ -29,13 +29,19 @@
 
   /* ---- ribbon: one path through the whole page, drawn as you scroll ---- */
   const svg = $('#ribbon'), path = $('path', svg), page = $('.page');
+  const plyLine = path.cloneNode(), plyFill = path.cloneNode();
+  plyLine.setAttribute('class', 'ply'); plyFill.setAttribute('class', 'ply-fill'); svg.append(plyLine, plyFill);
+  const strands = [path, plyLine, plyFill];
+  const setD = d => strands.forEach(p => p.setAttribute('d', d));
+  const setOffset = o => strands.forEach(p => { p.style.strokeDashoffset = o; });
   let samples = [], total = 0, shown = 0, ribbonTail = null, tailDrawn = 0;
   const SLACK = 600; // spare dash length, so a stretched string is never cut short
   const docTop = el => el.getBoundingClientRect().top + scrollY;
   function buildRibbon() {
     const W = page.offsetWidth, H = page.offsetHeight;
     svg.setAttribute('width', W); svg.setAttribute('height', H); svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-    path.style.strokeWidth = clamp(W * 0.034, 20, 50) + 'px';
+    const rw = clamp(W * 0.034, 20, 50);
+    path.style.strokeWidth = rw + 'px'; plyLine.style.strokeWidth = rw * .5 + 'px'; plyFill.style.strokeWidth = (rw * .5 - 4.5) + 'px';
     const hero = $('.hero'), narrow = W < 820;
     let pts;
     if (hero) {
@@ -69,18 +75,19 @@
     let d = `M${pts[0][0]},${pts[0][1]}`;
     for (let i = 0; i < split; i++) d += seg(pts, i);
     // the end of the ribbon is the yarn's string: it follows the ball when it rolls
+    const head = d;
     ribbonTail = yarnEl ? dx => {
       const P = pts.slice(); P[P.length - 1] = [pts[pts.length - 1][0] + dx, pts[pts.length - 1][1]];
       let t = ''; for (let i = split; i < P.length - 1; i++) t += seg(P, i);
-      return d + t;
+      return head + t;
     } : null;
     for (let i = split; i < pts.length - 1; i++) d += seg(pts, i);
-    path.setAttribute('d', d);
+    setD(d); tailDrawn = 0;
     total = path.getTotalLength();
-    path.style.strokeDasharray = total + SLACK;
+    strands.forEach(p => { p.style.strokeDasharray = total + SLACK; });
     samples = []; let maxY = -1e9;
     for (let i = 0; i <= 400; i++) { const l = total * i / 400; maxY = Math.max(maxY, path.getPointAtLength(l).y); samples.push([l, maxY]); }
-    if (reduce) { shown = total + SLACK; path.style.strokeDashoffset = 0; }
+    if (reduce) { shown = total + SLACK; setOffset(0); }
   }
   function ribbonTarget() {
     const maxScroll = document.documentElement.scrollHeight - innerHeight;
@@ -126,7 +133,7 @@
   function tick() {
     if (!reduce) {
       const tgt = ribbonTarget(); shown += (tgt - shown) * .12;
-      path.style.strokeDashoffset = Math.max(0, total + SLACK - shown);
+      setOffset(Math.max(0, total + SLACK - shown));
     }
     arcs.forEach(g => {
       const b = g.ownerSVGElement.getBoundingClientRect();
@@ -143,7 +150,7 @@
       if (Math.abs(yarnV) < .02 && Math.abs(yarnX) < .3) { yarnV = 0; yarnX = 0; }
       yarnRot += yarnV / (yarnBall.clientWidth / 2 || 40) * 57.3;
       yarnBall.style.transform = `translateX(${yarnX.toFixed(2)}px)`;
-      if (ribbonTail && yarnX !== tailDrawn) { path.setAttribute('d', ribbonTail(yarnX)); tailDrawn = yarnX; }
+      if (ribbonTail && yarnX !== tailDrawn) { setD(ribbonTail(yarnX)); tailDrawn = yarnX; }
     }
     if (yarnG) yarnG.style.transform = `rotate(${yarnRot}deg)`;
     updateHScroll();
