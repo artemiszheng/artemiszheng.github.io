@@ -72,7 +72,7 @@
   .page { position: relative; }
   #ribbon { position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none; overflow: visible; }
   #ribbon path { fill: none; stroke: var(--pink-soft); stroke-linecap: round; stroke-linejoin: round; }
-  #ribbon path.ply { stroke: color-mix(in srgb, var(--pink) 70%, var(--pink-soft)); }
+  #ribbon path.ply { stroke: color-mix(in srgb, var(--pink) 26%, var(--pink-soft)); }
   section { position: relative; z-index: 1; }
 
   /* ---------- hero ---------- */
