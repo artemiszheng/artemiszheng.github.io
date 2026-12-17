@@ -14,6 +14,8 @@
     --plum: #2a1420;
     --frame: #efb4c3;
     --frame-w: 14px;
+    --accent: #a94f69; /* the pink, deep enough to read as text and to carry white text */
+    --felt: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .25 0 0 0 0 .3 0 0 0 .2 -.075'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     --display: "Corben", Georgia, serif;
     --script: "Damion", "Brush Script MT", cursive;
     --body: "Avenir Next", Avenir, "Helvetica Neue", "PingFang SC", system-ui, sans-serif;
@@ -30,7 +32,7 @@
     overflow-x: clip;
   }
   a { color: inherit; }
-  img { max-width: 100%; display: block; }
+  img { max-width: 100%; height: auto; display: block; }
 
   /* ---------- fixed frame, like a picture mount ---------- */
   .frame {
@@ -423,3 +425,94 @@
   /* nothing may widen the page (the ribbon starts beyond the right edge) */
   html, .page { overflow-x: clip; }
   @media (max-width: 820px) { .p-title { font-size: clamp(26px, 8.6vw, 60px); overflow-wrap: anywhere; } }
+
+  /* =====================================================================
+     Fuzzy yarn pass: felt patches, stitched edges, readable accent colour
+     ===================================================================== */
+  body.project { --accent: color-mix(in srgb, var(--pink) 72%, #1d1216); }
+
+  /* ---- the yarn: a braid of soft, puffy plies over a core that shows in the seams ---- */
+  #ribbon path { stroke: color-mix(in srgb, var(--pink) 38%, var(--pink-soft)); }
+  #ribbon path.ply, #ribbon path.ply-fill { display: none; }
+  #ribbon .y0 { stop-color: color-mix(in srgb, var(--pink-soft) 62%, #fff); }
+  #ribbon .y1 { stop-color: var(--pink-soft); }
+  #ribbon .y2 { stop-color: color-mix(in srgb, var(--pink) 30%, var(--pink-soft)); }
+  #ribbon .y3 { stop-color: color-mix(in srgb, var(--pink) 42%, var(--pink-soft)); stop-opacity: .55; }
+
+  /* ---- frame + nav: opaque felt with a running stitch ---- */
+  .frame::before {
+    content: ""; position: absolute; inset: calc(var(--frame-w) * -.5 - 1px);
+    border: 2px dashed rgba(255, 255, 255, .7); border-radius: 12px;
+  }
+  nav {
+    background: var(--felt), var(--paper); backdrop-filter: none; -webkit-backdrop-filter: none;
+    box-shadow: 0 12px 20px -18px color-mix(in srgb, var(--pink) 85%, transparent);
+  }
+  nav::after {
+    content: ""; position: absolute; left: 12px; right: 12px; bottom: 4px;
+    border-bottom: 2px dashed color-mix(in srgb, var(--pink) 45%, transparent); pointer-events: none;
+  }
+  .nav-links { background: #fff; border: 1.5px dashed var(--pink-soft); }
+  .nav-links a { color: var(--accent); }
+  .nav-links a:hover, .nav-links a.on { background: var(--accent); color: #fff; }
+
+  /* ---- felt patches: fuzzy cut edge (filter is added by main.js) + stitches just inside ---- */
+  .panel { background: none; isolation: isolate; box-shadow: 0 30px 60px -40px rgba(217, 101, 127, .45); }
+  .panel::before, .trio figure::before, .feat .media::before {
+    content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
+    background: var(--felt), var(--panel);
+  }
+  .panel::after {
+    content: ""; position: absolute; inset: 11px; z-index: -1; pointer-events: none;
+    border: 2px dashed color-mix(in srgb, var(--pink) 42%, transparent); border-radius: 19px;
+  }
+  .trio figure, .feat .media { position: relative; isolation: isolate; background: none; }
+  .trio figure, .feat:not(.phone) .media { outline: 1.5px dashed color-mix(in srgb, var(--pink) 45%, transparent); outline-offset: -5px; }
+  .feat.phone .media::before { content: none; }
+  .feat.phone .media { background: var(--ink); }
+  .hero-art .blob { background: none; border-radius: 0; animation-name: blob-sway; }
+  .hero-art .blob::before {
+    content: ""; position: absolute; inset: 0; background: var(--felt), var(--pink-pale);
+    border-radius: 58% 42% 55% 45% / 48% 55% 45% 52%;
+  }
+  @keyframes blob-sway { to { transform: rotate(8deg) scale(1.03); } }
+
+  /* ---- stitched cards, tags, buttons ---- */
+  .card { --c-deep: color-mix(in srgb, var(--c) 34%, #3a2a2e); }
+  .card .inner { border: 0; background: var(--felt), #fff; outline: 1.5px dashed color-mix(in srgb, var(--c) 45%, var(--c-deep)); outline-offset: -6px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 70%, #fff); }
+  .card:hover .inner, .card:focus-visible .inner { outline-color: var(--c-deep); box-shadow: 0 18px 30px -16px var(--c-deep), 0 0 0 1px color-mix(in srgb, var(--c) 70%, #fff); }
+  .card:focus-visible .inner { outline-style: solid; }
+  .roles li, .tags.lg li, .contact .links a, .ac-list span, .chips li { border-style: dashed; }
+  .roles li, .tags.lg li, .contact .links a, .ac-list span { color: var(--accent); border-color: var(--accent); }
+  .chips li { border-color: var(--pink-soft); }
+  .roles li:last-child { background: var(--accent); color: #fff; border-style: solid; outline: 1.5px dashed rgba(255, 255, 255, .75); outline-offset: -4px; }
+  .contact .links a:hover { background: var(--accent); color: #fff; }
+  .btn { background: var(--accent); outline: 1.5px dashed rgba(255, 255, 255, .7); outline-offset: -5px; }
+  .btn:hover { background: color-mix(in srgb, var(--accent) 86%, #1d1216); }
+  .marquee { background: var(--felt), var(--pink); outline: 1.5px dashed rgba(255, 255, 255, .6); outline-offset: -6px; }
+  .marquee.alt { background: var(--felt), var(--paper); color: var(--accent); border-block: 2px dashed var(--pink); outline: 0; }
+  .hscroll .track img, .yt { outline: 1.5px dashed color-mix(in srgb, var(--pink) 50%, transparent); outline-offset: 3px; }
+  .p-next .next { outline: 1.5px dashed color-mix(in srgb, var(--ink) 35%, transparent); outline-offset: -7px; }
+  .tiles img { outline: 1.5px dashed color-mix(in srgb, var(--pink) 35%, transparent); outline-offset: -5px; }
+
+  /* ---- readable accent text (the light pink stays for decoration only) ---- */
+  .hello, .scroll-cue, .ac-grid h3, .ac-grid li span, .page.sub .contact .lead, .panel h3.role, .back, .kicker,
+  .p-sub, .feat h3, .phones figcaption, .cv .when, .skills h3 { color: var(--accent); }
+  .p-title span:nth-child(2) { color: var(--accent); }
+  body:not(.project) footer { color: var(--plum); }
+
+  /* ---- gallery progress: the ball rolls out its thread ---- */
+  .hscroll .hbar {
+    position: relative; width: 220px; height: 3px; border-radius: 0; overflow: visible; margin-top: 46px;
+    background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--pink) 45%, transparent) 0 7px, transparent 7px 13px);
+  }
+  .hscroll .hbar b { position: absolute; left: 0; top: 0; border-radius: 3px; }
+  .hball { position: absolute; left: -13px; top: -11.5px; width: 26px; height: 26px; overflow: visible; will-change: transform; }
+  .hball circle { fill: var(--pink-soft); stroke: var(--pink); stroke-width: 3; }
+  .hball path { fill: none; stroke: var(--pink); stroke-width: 6; stroke-linecap: round; }
+  .hscroll.static .hbar { display: none; }
+
+  /* ---- screen recordings are short muted videos (played by main.js when in view) ---- */
+  .feat .media video { display: block; width: 100%; height: auto; max-height: 460px; object-fit: contain; border-radius: 12px; background: #fff; }
+  .feat.phone .media video { border-radius: 26px; max-height: none; }
+  .phones video { display: block; width: 100%; height: auto; border-radius: 28px; border: 8px solid var(--ink); box-shadow: 0 30px 50px -28px color-mix(in srgb, var(--pink) 70%, transparent); }
